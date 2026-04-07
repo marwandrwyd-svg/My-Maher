@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>محرر الصور VIP - موقعك</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Cairo', sans-serif; background: #1e1e2f; color:white; margin:0; padding:0; text-align:center; }
+    header { background:#ff6f61; color:white; padding:20px; font-size:26px; font-weight:bold; }
+    #editor { margin:20px auto; width:95%; max-width:800px; background:#2b2b3f; padding:25px; border-radius:15px; box-shadow:0 0 20px rgba(0,0,0,0.3);}
+    input, button, select { margin:12px 0; padding:12px; font-size:16px; width:80%; max-width:350px; border-radius:8px; border:none; }
+    canvas { margin-top:25px; border:2px solid #555; border-radius:10px; background:white; }
+    .ad-container { margin:25px 0; padding:20px; background:#333; border-radius:12px; color:#ddd; }
+    button { background:#ff6f61; color:white; cursor:pointer; transition:0.3s; }
+    button:hover { background:#ff4b3f; }
+  </style>
+</head>
+<body>
+
+<header>محرر الصور VIP أونلاين</header>
+
+<div id="editor">
+  <input type="file" id="imageInput" accept="image/*">
+  <br>
+  <button onclick="rotateImage()">تدوير 90°</button>
+  <button onclick="rotateFree()">تدوير حر 360°</button>
+  <button onclick="flipImage()">انعكاس أفقي</button>
+  <button onclick="zoomIn()">تكبير</button>
+  <button onclick="zoomOut()">تصغير</button>
+  <br>
+  <button onclick="applyGrayscale()">أسود وأبيض</button>
+  <button onclick="applySepia()">سيبيا</button>
+  <button onclick="applyCartoon()">كرتون</button>
+  <button onclick="applyBrightness()">سطوع +10</button>
+  <button onclick="applyContrast()">تباين +10</button>
+  <br>
+  <input type="text" id="textOverlay" placeholder="أضف نص على الصورة">
+  <button onclick="addText()">إضافة النص</button>
+  <br>
+  <button onclick="cropImage()">قص الصورة</button>
+  <button onclick="downloadImage()">تحميل الصورة</button>
+  <br>
+  <canvas id="canvas"></canvas>
+</div>
+
+<!-- إعلان PropellerAds -->
+<div class="ad-container">
+  <!-- ضع كود PropellerAds الخاص بك هنا -->
+  <script data-cfasync="false" type="text/javascript" src="//propellerads.com/ad.js"></script>
+</div>
+
+<script>
+let canvas = document.getElementById('canvas');
+let ctx = canvas.getContext('2d');
+let img = new Image();
+let scale = 1;
+
+document.getElementById('imageInput').addEventListener('change', function(e){
+  const file = e.target.files[0];
+  if(file){
+    const reader = new FileReader();
+    reader.onload = function(event){
+      img.src = event.target.result;
+    }
+    reader.readAsDataURL(file);
+  }
+});
+
+img.onload = function(){
+  scale = 1;
+  canvas.width = img.width > 700 ? 700 : img.width;
+  canvas.height = img.height * (canvas.width / img.width);
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+}
+
+function redrawImage(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(img,0,0,canvas.width*scale,canvas.height*scale);
+}
+
+function rotateImage(){
+  const tempCanvas = document.createElement('canvas');
+  const tempCtx = tempCanvas.getContext('2d');
+  tempCanvas.width = canvas.height;
+  tempCanvas.height = canvas.width;
+  tempCtx.translate(tempCanvas.width/2, tempCanvas.height/2);
+  tempCtx.rotate(Math.PI/2);
+  tempCtx.drawImage(canvas, -canvas.width/2, -canvas.height/2);
+  canvas.width = tempCanvas.width;
+  canvas.height = tempCanvas.height;
+  ctx.drawImage(tempCanvas,0,0);
+}
+
+function rotateFree(){
+  let angle = prompt("ادخل درجة التدوير (مثال: 45)");
+  angle = parseFloat(angle) * Math.PI/180;
+  const tempCanvas = document.createElement('canvas');
+  const tempCtx = tempCanvas.getContext('2d');
+  tempCanvas.width = canvas.width;
+  tempCanvas.height = canvas.height;
+  tempCtx.translate(tempCanvas.width/2, tempCanvas.height/2);
+  tempCtx.rotate(angle);
+  tempCtx.drawImage(canvas,-canvas.width/2,-canvas.height/2);
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(tempCanvas,0,0);
+}
+
+function flipImage(){
+  ctx.translate(canvas.width,0);
+  ctx.scale(-1,1);
+  ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  ctx.setTransform(1,0,0,1,0,0);
+}
+
+function zoomIn(){ scale += 0.1; redrawImage(); }
+function zoomOut(){ scale = Math.max(0.1, scale-0.1); redrawImage(); }
+
+function applyGrayscale(){
+  let imageData = ctx.getImageData(0,0,canvas.width,canvas.height);
+  let data = imageData.data;
+  for(let i=0;i<data.length;i+=4){
+    let avg=(data[i]+data[i+1]+data[i+2])/3;
+    data[i]=data[i+1]=data[i+2]=avg;
+  }
+  ctx.putImageData(imageData,0,0);
+}
+
+function applySepia(){
+  let imageData = ctx.getImageData(0,0,canvas.width,canvas.height);
+  let data = imageData.data;
+  for(let i=0;i<data.length;i+=4){
+    let r=data[i], g=data[i+1], b=data[i+2];
+    data[i] = r*0.393 + g*0.769 + b*0.189;
+    data[i+1] = r*0.349 + g*0.686 + b*0.168;
+    data[i+2] = r*0.272 + g*0.534 + b*0.131;
+  }
+  ctx.putImageData(imageData,0,0);
+}
+
+function applyBrightness(){
+  let imageData = ctx.getImageData(0,0,canvas.width,canvas.height);
+  let data = imageData.data;
+  for(let i=0;i<data.length;i+=4){
+    data[i]+=25; data[i+1]+=25; data[i+2]+=25;
+  }
+  ctx.putImageData(imageData,0,0);
+}
+
+function applyContrast(){
+  let imageData = ctx.getImageData(0,0,canvas.width,canvas.height);
+  let data = imageData.data;
+  let factor = (259*(128+30))/(255*(259-30));
+  for(let i=0;i<data.length;i+=4){
+    data[i]=factor*(data[i]-128)+128;
+    data[i+1]=factor*(data[i+1]-128)+128;
+    data[i+2]=factor*(data[i+2]-128)+128;
+  }
+  ctx.putImageData(imageData,0,0);
+}
+
+function applyCartoon(){
+  let imageData = ctx.getImageData(0,0,canvas.width,canvas.height);
+  let data = imageData.data;
+  for(let i=0;i<data.length;i+=4){
+    data[i] = data[i] - data[i]%32;
+    data[i+1] = data[i+1] - data[i+1]%32;
+    data[i+2] = data[i+2] - data[i+2]%32;
+  }
+  ctx.putImageData(imageData,0,0);
+}
+
+function addText(){
+  const text = document.getElementById('textOverlay').value;
+  if(text){
+    ctx.font = "bold 30px Arial";
+    ctx.fillStyle = "yellow";
+    ctx.fillText(text, 20, 50);
+  }
+}
+
+function cropImage(){
+  const cropWidth = canvas.width/2;
+  const cropHeight = canvas.height/2;
+  const tempCanvas = document.createElement('canvas');
+  const tempCtx = tempCanvas.getContext('2d');
+  tempCanvas.width = cropWidth;
+  tempCanvas.height = cropHeight;
+  tempCtx.drawImage(canvas,0,0,cropWidth,cropHeight,0,0,cropWidth,cropHeight);
+  canvas.width = cropWidth;
+  canvas.height = cropHeight;
+  ctx.drawImage(tempCanvas,0,0);
+}
+
+function downloadImage(){
+  const link = document.createElement('a');
+  link.download = 'vip_edited_image.png';
+  link.href = canvas.toDataURL();
+  link.click();
+}
+</script>
+
+</body>
+</html>
